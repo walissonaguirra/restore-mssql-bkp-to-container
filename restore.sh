@@ -16,6 +16,7 @@
 # Solicitar ao usuário o ID do contêiner, o nome do arquivo de backup e a senha do SQL Server
 read -p "Informe o ID do contêiner: " CONTAINER_ID
 read -p "Informe o caminho para o arquivo de backup (ex: cafe.bak): " BACKUP_FILE
+read -p "Informe o nome do banco de dados de destino: " TARGET_DB_NAME
 read -sp "Informe a senha do SQL Server: " SQL_SERVER_PASSWORD
 echo # Para adicionar uma nova linha após a entrada da senha
 
@@ -111,41 +112,41 @@ if [ ! -z "$USER_LOG" ]; then
     LOG_FILE="$USER_LOG"
 fi
 
-echo "Restaurando banco de dados..."
+echo "Restaurando banco de dados como '$TARGET_DB_NAME'..."
 echo "Usando arquivo de dados: $PRIMARY_FILE"
 echo "Usando arquivo de log: $LOG_FILE"
+
+# Montar a query de restauração
+RESTORE_QUERY="
+IF EXISTS (SELECT name FROM sys.databases WHERE name = N'$TARGET_DB_NAME')
+BEGIN
+    ALTER DATABASE [$TARGET_DB_NAME] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+    DROP DATABASE [$TARGET_DB_NAME];
+END;
+RESTORE DATABASE [$TARGET_DB_NAME] FROM DISK = '/var/opt/mssql/backup/$BACKUP_FILE_NAME'
+WITH MOVE '$PRIMARY_FILE' TO '/var/opt/mssql/data/$TARGET_DB_NAME.mdf',
+MOVE '$LOG_FILE' TO '/var/opt/mssql/data/${TARGET_DB_NAME}_log.ldf',
+REPLACE, RECOVERY;"
 
 # Executar o comando de restauração do banco de dados
 if [[ "$SQLCMD_PATH" == *"tools18"* ]]; then
     # Para mssql-tools18, desabilitar verificação de certificado SSL
     RESTORE_RESULT=$(sudo docker exec $CONTAINER_ID $SQLCMD_PATH \
        -S localhost -U sa -P "$SQL_SERVER_PASSWORD" \
-       -Q "IF EXISTS (SELECT name FROM sys.databases WHERE name = 'cafe_digital')
-           BEGIN
-               DROP DATABASE cafe_digital;
-           END;
-           RESTORE DATABASE cafe_digital_1 FROM DISK = '/var/opt/mssql/backup/$BACKUP_FILE_NAME'
-           WITH MOVE '$PRIMARY_FILE' TO '/var/opt/mssql/data/cafe_digital_1.mdf',
-           MOVE '$LOG_FILE' TO '/var/opt/mssql/data/cafe_digital_1.ldf', REPLACE;" \
+       -Q "$RESTORE_QUERY" \
        -C -No)
 else
     # Para versões mais antigas do sqlcmd
     RESTORE_RESULT=$(sudo docker exec $CONTAINER_ID $SQLCMD_PATH \
        -S localhost -U sa -P "$SQL_SERVER_PASSWORD" \
-       -Q "IF EXISTS (SELECT name FROM sys.databases WHERE name = 'cafe_digital')
-           BEGIN
-               DROP DATABASE cafe_digital;
-           END;
-           RESTORE DATABASE cafe_digital_1 FROM DISK = '/var/opt/mssql/backup/$BACKUP_FILE_NAME'
-           WITH MOVE '$PRIMARY_FILE' TO '/var/opt/mssql/data/cafe_digital_1.mdf',
-           MOVE '$LOG_FILE' TO '/var/opt/mssql/data/cafe_digital_1.ldf', REPLACE;")
+       -Q "$RESTORE_QUERY")
 fi
 
 if [ $? -eq 0 ]; then
-    echo "Banco de dados cafe_digital_1 restaurado com sucesso."
+    echo "Banco de dados $TARGET_DB_NAME restaurado com sucesso."
     echo "$RESTORE_RESULT"
 else
-    echo "Falha ao restaurar o banco de dados cafe_digital_1."
+    echo "Falha ao restaurar o banco de dados $TARGET_DB_NAME."
     echo "$RESTORE_RESULT"
     exit 1
 fi
