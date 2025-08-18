@@ -34,3 +34,6 @@ bash <(curl -sSL 'https://raw.githubusercontent.com/walissonaguirra/restore-mssq
 
 Após iniciar o script por qualquer um dos métodos, siga as instruções no terminal para fornecer as informações necessárias (ID do contêiner, caminho do backup, etc.).
 
+|Terminal|
+|---|
+|<img src ="https://github.com/user-attachments/assets/6bbbfc0c-b4cd-4423-bcc4-45540077d18e" />|
