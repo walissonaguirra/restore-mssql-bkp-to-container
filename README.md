@@ -1,5 +1,6 @@
 ## Restaurar Backup do SQL Server em um Contêiner Docker
 
+[![License](https://img.shields.io/badge/License-GNU%20v3-4EAA25.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25.svg?style=flat&logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 
 
