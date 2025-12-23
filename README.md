@@ -1,10 +1,173 @@
-## Restaurar Backup do SQL Server em um Contêiner Docker
+## Restaurar Backup do SQL Server em um Contêiner Docker/Podman
 
 [![License](https://img.shields.io/badge/License-GNU%20v3-4EAA25.svg)](LICENSE)
 [![Bash](https://img.shields.io/badge/Shell-Bash-4EAA25.svg?style=flat&logo=gnu-bash&logoColor=white)](https://www.gnu.org/software/bash/)
 
 
-Este repositório contém um script de shell para automatizar a restauração de um arquivo de backup (.bak) do SQL Server para um banco de dados em execução dentro de um contêiner Docker.
+Este repositório contém ferramentas para automatizar a restauração de arquivos de backup (.bak) do SQL Server para bancos de dados em execução dentro de contêineres Docker/Podman.
+
+### Versões Disponíveis
+
+- **TUI (Text User Interface)**: Interface moderna e intuitiva com detecção automática de containers e backups (Recomendado)
+- **Script Interativo**: Script bash tradicional com prompts interativos
+
+---
+
+## Versão TUI (Recomendado)
+
+### Características
+
+- Interface TUI moderna e intuitiva usando [gum](https://github.com/charmbracelet/gum)
+- Detecção automática de containers SQL Server do `compose.yml`
+- Leitura automática de credenciais do compose
+- Scan automático de diretório de backups
+- Barra de progresso visual durante upload
+- Instalação global como comando `restore-mssql`
+- Arquivo de configuração YAML
+- Suporte para múltiplos projetos salvos
+
+### Dependências
+
+Antes de instalar, certifique-se de ter as seguintes dependências:
+
+#### Arch Linux / Manjaro
+```bash
+yay -S gum
+sudo pacman -S yq pv podman
+```
+
+#### Ubuntu / Debian
+```bash
+# gum
+sudo mkdir -p /etc/apt/keyrings
+curl -fsSL https://repo.charm.sh/apt/gpg.key | sudo gpg --dearmor -o /etc/apt/keyrings/charm.gpg
+echo "deb [signed-by=/etc/apt/keyrings/charm.gpg] https://repo.charm.sh/apt/ * *" | sudo tee /etc/apt/sources.list.d/charm.list
+sudo apt update && sudo apt install gum
+
+# Outras dependências
+sudo snap install yq
+sudo apt install pv podman
+```
+
+#### Fedora
+```bash
+sudo dnf install gum yq pv podman
+```
+
+### Instalação
+
+1. Clone o repositório:
+```bash
+git clone https://github.com/walissonaguirra/restore-mssql-bkp-to-container.git
+cd restore-mssql-bkp-to-container
+```
+
+2. Torne os scripts executáveis:
+```bash
+chmod +x install.sh uninstall.sh restore-tui.sh
+```
+
+3. Execute o instalador:
+```bash
+./install.sh
+```
+
+O comando `restore-mssql` estará disponível globalmente no seu sistema.
+
+### Como Usar
+
+1. Navegue até o diretório do seu projeto que contém o `compose.yml`:
+```bash
+cd /caminho/do/seu/projeto
+```
+
+2. Execute o comando:
+```bash
+restore-mssql
+```
+
+3. A interface TUI irá:
+   - Detectar automaticamente o arquivo `compose.yml`
+   - Listar containers SQL Server disponíveis
+   - Escanear o diretório de backups (padrão: `./backups`)
+   - Permitir seleção visual do backup
+   - Solicitar nome do banco de destino
+   - Exibir resumo antes de executar
+   - Mostrar barra de progresso durante upload
+   - Realizar o restore completo
+
+### Configuração
+
+O arquivo de configuração está localizado em `~/.config/restore-mssql/config.yml`:
+
+```yaml
+version: "1.0"
+
+defaults:
+  # Nome do arquivo compose (procurado no diretório atual)
+  compose_file: "compose.yml"
+
+  # Diretório de backups (relativo ao projeto atual)
+  backup_dir: "./backups"
+
+  # Container padrão se houver múltiplos
+  default_container: ""
+
+# Projetos salvos para acesso rápido (opcional)
+projects:
+  - name: "Meu Projeto"
+    path: "/home/user/meu-projeto"
+    compose_file: "docker-compose.yml"
+    backup_dir: "/mnt/backups"
+    container: "sqlserver"
+```
+
+### Estrutura do Projeto
+
+Para usar a TUI, seu projeto deve ter:
+
+```
+seu-projeto/
+├── compose.yml          # Container SQL Server definido aqui
+├── backups/            # Diretório com arquivos .bak
+│   ├── database1.bak
+│   └── database2.bak
+└── ... outros arquivos
+```
+
+### Exemplo de compose.yml
+
+```yaml
+version: '3.8'
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=SuaSenhaForte123!
+      - MSSQL_PID=Developer
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+
+volumes:
+  sqldata:
+```
+
+### Desinstalação
+
+Para remover o comando do sistema:
+
+```bash
+cd restore-mssql-bkp-to-container
+./uninstall.sh
+```
+
+---
+
+## Versão Script Interativo (restore.sh)
 
 ### Descrição
 

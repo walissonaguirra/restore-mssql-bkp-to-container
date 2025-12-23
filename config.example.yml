@@ -1,0 +1,39 @@
+version: "1.0"
+
+# Configurações padrão para novos projetos
+defaults:
+  # Nome do arquivo compose (procurado no diretório atual)
+  # Exemplos: "compose.yml", "docker-compose.yml", "compose.yaml"
+  compose_file: "compose.yml"
+
+  # Diretório de backups (relativo ao projeto atual ou caminho absoluto)
+  # Exemplos: "./backups", "/mnt/backups", "../database-backups"
+  backup_dir: "./backups"
+
+  # Container padrão se houver múltiplos containers SQL Server no compose
+  # Deixe vazio para ser perguntado sempre
+  default_container: ""
+
+# Projetos salvos para acesso rápido (opcional)
+# Você pode salvar configurações de projetos que usa frequentemente
+# Deixe vazio [] se quiser apenas usar no diretório atual
+projects: []
+
+# Exemplos de projetos salvos:
+# projects:
+#   - name: "Projeto Café - Produção"
+#     path: "/home/user/projetos/cafe"
+#     compose_file: "docker-compose.yml"
+#     backup_dir: "/mnt/backups/cafe"
+#     container: "sqlserver"
+#
+#   - name: "Projeto Padaria - Desenvolvimento"
+#     path: "/home/user/projetos/padaria"
+#     compose_file: "compose.yml"
+#     backup_dir: "./database-backups"
+#     container: "db"
+#
+#   - name: "Projeto Restaurante"
+#     path: "/var/www/restaurante"
+#     compose_file: "docker-compose.prod.yml"
+#     backup_dir: "/backup/restaurante"

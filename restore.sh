@@ -4,7 +4,7 @@
 # Script para restaurar um banco de dados SQL Server a partir de um arquivo de backup.
 #
 # Requisitos do sistema:
-# - Docker instalado e em execução
+# - Podman instalado e em execução
 # - Contêiner do SQL Server em execução
 # - Ferramentas do SQL Server (sqlcmd) instaladas no contêiner
 #
@@ -21,7 +21,7 @@ read -sp "Informe a senha do SQL Server: " SQL_SERVER_PASSWORD
 echo # Para adicionar uma nova linha após a entrada da senha
 
 # Cria o diretório de backup no contêiner SQL Server
-if sudo docker exec $CONTAINER_ID mkdir -p /var/opt/mssql/backup; then
+if podman exec $CONTAINER_ID mkdir -p /var/opt/mssql/backup; then
     echo "Diretório de backup criado com sucesso."
 else
     echo "Falha ao criar o diretório de backup."
@@ -31,7 +31,7 @@ fi
 # Remover o arquivo de backup existente no contêiner, se existir
 BACKUP_FILE_NAME=$(basename "$BACKUP_FILE")
 
-if sudo docker exec $CONTAINER_ID rm -f /var/opt/mssql/backup/$BACKUP_FILE_NAME; then
+if podman exec $CONTAINER_ID rm -f /var/opt/mssql/backup/$BACKUP_FILE_NAME; then
     echo "Arquivo existente $BACKUP_FILE_NAME removido com sucesso do contêiner."
 else
     echo "Falha ao remover o arquivo existente $BACKUP_FILE_NAME do contêiner."
@@ -39,7 +39,7 @@ else
 fi
 
 # Copia o arquivo de backup para o contêiner
-if sudo docker cp $BACKUP_FILE $CONTAINER_ID:/var/opt/mssql/backup; then
+if podman cp $BACKUP_FILE $CONTAINER_ID:/var/opt/mssql/backup; then
     echo "Arquivo $BACKUP_FILE copiado com sucesso para o contêiner."
 else
     echo "Falha ao copiar o arquivo $BACKUP_FILE para o contêiner."
@@ -51,12 +51,12 @@ echo "=================================================="
 
 # Detectar a localização correta do sqlcmd
 SQLCMD_PATH=""
-if sudo docker exec $CONTAINER_ID test -f /opt/mssql-tools/bin/sqlcmd; then
+if podman exec $CONTAINER_ID test -f /opt/mssql-tools/bin/sqlcmd; then
     SQLCMD_PATH="/opt/mssql-tools/bin/sqlcmd"
-elif sudo docker exec $CONTAINER_ID test -f /opt/mssql-tools18/bin/sqlcmd; then
+elif podman exec $CONTAINER_ID test -f /opt/mssql-tools18/bin/sqlcmd; then
     SQLCMD_PATH="/opt/mssql-tools18/bin/sqlcmd"
-elif sudo docker exec $CONTAINER_ID which sqlcmd >/dev/null 2>&1; then
-    SQLCMD_PATH=$(sudo docker exec $CONTAINER_ID which sqlcmd)
+elif podman exec $CONTAINER_ID which sqlcmd >/dev/null 2>&1; then
+    SQLCMD_PATH=$(podman exec $CONTAINER_ID which sqlcmd)
 else
     echo "Erro: sqlcmd não encontrado no contêiner. Verifique se o SQL Server está instalado."
     exit 1
@@ -68,13 +68,13 @@ echo "Usando sqlcmd em: $SQLCMD_PATH"
 # Adicionar parâmetros para lidar com SSL em versões mais recentes do sqlcmd
 if [[ "$SQLCMD_PATH" == *"tools18"* ]]; then
     # Para mssql-tools18, desabilitar verificação de certificado SSL
-    OUTPUT=$(sudo docker exec $CONTAINER_ID $SQLCMD_PATH -S localhost \
+    OUTPUT=$(podman exec $CONTAINER_ID $SQLCMD_PATH -S localhost \
        -U sa -P "$SQL_SERVER_PASSWORD" \
        -Q "RESTORE FILELISTONLY FROM DISK = '/var/opt/mssql/backup/$BACKUP_FILE_NAME'" \
        -h -1 -W -C -No)
 else
     # Para versões mais antigas do sqlcmd
-    OUTPUT=$(sudo docker exec $CONTAINER_ID $SQLCMD_PATH -S localhost \
+    OUTPUT=$(podman exec $CONTAINER_ID $SQLCMD_PATH -S localhost \
        -U sa -P "$SQL_SERVER_PASSWORD" \
        -Q "RESTORE FILELISTONLY FROM DISK = '/var/opt/mssql/backup/$BACKUP_FILE_NAME'" \
        -h -1 -W)
@@ -131,13 +131,13 @@ REPLACE, RECOVERY;"
 # Executar o comando de restauração do banco de dados
 if [[ "$SQLCMD_PATH" == *"tools18"* ]]; then
     # Para mssql-tools18, desabilitar verificação de certificado SSL
-    RESTORE_RESULT=$(sudo docker exec $CONTAINER_ID $SQLCMD_PATH \
+    RESTORE_RESULT=$(podman exec $CONTAINER_ID $SQLCMD_PATH \
        -S localhost -U sa -P "$SQL_SERVER_PASSWORD" \
        -Q "$RESTORE_QUERY" \
        -C -No)
 else
     # Para versões mais antigas do sqlcmd
-    RESTORE_RESULT=$(sudo docker exec $CONTAINER_ID $SQLCMD_PATH \
+    RESTORE_RESULT=$(podman exec $CONTAINER_ID $SQLCMD_PATH \
        -S localhost -U sa -P "$SQL_SERVER_PASSWORD" \
        -Q "$RESTORE_QUERY")
 fi
